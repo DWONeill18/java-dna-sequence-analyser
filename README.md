@@ -1,6 +1,6 @@
 # Java DNA Analyzer
 
-Java DNA Analyzer is a Maven-based console application for running basic DNA analysis workflows. It reads DNA sequences from files, validates and splits sequences into codons, performs operations such as codon counting, DNA replication, DNA-to-mRNA transcription, and random DNA mutation, then writes results back to output files.
+Java DNA Analyzer is a Maven-based console application for running basic DNA analysis workflows. It reads DNA and mRNA sequences from files, validates DNA sequences, and performs operations such as codon counting, DNA replication, DNA-to-mRNA transcription, mRNA translation, and random DNA mutation. Analysis results can be written to output files.
 
 The project is written in Java and is structured around separate classes for the command-line menu, file input/output, validation helpers, and individual DNA analysis operations. It is also supported by automated tests that cover unit-level logic, integration-style menu flows, file handling, validation, and error scenarios.
 
@@ -27,11 +27,12 @@ From a QA perspective, the project shows:
 - Codon occurrence counting
 - DNA replication into complementary bases
 - DNA transcription into mRNA complements
+- mRNA translation from the first `AUG` start codon through the first in-frame stop codon
 - Random DNA mutation by inserting generated bases
 - File output for generated results
 - Information menu describing available workflows
 
-Some menu options are currently placeholders for future development, including DNA translation and reverse transcription.
+Reverse transcription is currently a placeholder for future development.
 
 ## Tech Stack
 
@@ -55,7 +56,8 @@ src
 |       |-- WriteDNA.java
 |       `-- DNAAnalysis
 |           |-- DNAReplication.java
-|           `-- DNATranscription.java
+|           |-- DNATranscription.java
+|           `-- MRNATranslation.java
 `-- test
     |-- java
     |   |-- DNAHelpersTest.java
@@ -152,7 +154,15 @@ Enter file path to output file: out/rna-transcription.txt
 
 ### 4. DNA Translation
 
-Placeholder option for future DNA translation functionality.
+Reads an mRNA sequence from a file, starts translation at the first `AUG`, reads codons in groups of three, and stops at the first in-frame stop codon (`UAA`, `UAG`, or `UGA`). The amino acid sequence is displayed and written to the chosen output file. Whitespace in the input is ignored; the sequence must use RNA bases `A`, `C`, `G`, and `U`.
+
+```text
+Enter option (1-9): 4
+mRNA Translation
+Enter mRNA file path: src/test/resources/sample-mrna.txt
+Amino acid sequence: Met Ala Gly
+Enter file path to output file: out/amino-acids.txt
+```
 
 ### 5. Random DNA Generator
 
@@ -196,7 +206,6 @@ Closing down the lab
 
 ## Future Improvements
 
-- Add full DNA translation functionality
 - Add random DNA sequence generation
 - Add reverse transcription
 - Introduce domain classes such as `DNASequence` and `Codon`
