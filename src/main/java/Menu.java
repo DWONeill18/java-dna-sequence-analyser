@@ -1,5 +1,6 @@
 import DNAAnalysis.DNAReplication;
 import DNAAnalysis.DNATranscription;
+import DNAAnalysis.MRNATranslation;
 
 import java.io.IOException;
 import java.io.PrintStream;
@@ -230,7 +231,36 @@ public class Menu {
                     }
 
                 }
-                case 4 -> out.println("DNA Translation");
+                case 4 -> {
+                    out.println("mRNA Translation");
+                    out.print("Enter mRNA file path: ");
+                    scanner.nextLine();
+                    String fileName = scanner.nextLine();
+
+                    ReadDNA readDNA = new ReadDNA(out);
+                    Optional<String> content = readDNA.readFile(fileName);
+                    if (content.isEmpty()) {
+                        out.println("No mRNA data to translate; aborting.");
+                        break;
+                    }
+
+                    String result;
+                    try {
+                        result = new MRNATranslation().translate(content.get());
+                    } catch (IllegalArgumentException ex) {
+                        out.println(ex.getMessage());
+                        break;
+                    }
+
+                    out.println("Amino acid sequence: " + result);
+                    out.print("Enter file path to output file: ");
+                    String outputFileName = scanner.nextLine();
+                    try {
+                        new WriteDNA().writeFile(outputFileName, result);
+                    } catch (IOException e) {
+                        out.println("Error while writing file");
+                    }
+                }
                 case 5 -> {
 
                     out.println("Random DNA Generator");
