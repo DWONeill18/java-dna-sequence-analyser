@@ -3,6 +3,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MRNATranslationTest {
     private final MRNATranslation translation = new MRNATranslation();
@@ -21,11 +22,37 @@ class MRNATranslationTest {
 
     @Test
     void rejectsSequenceWithoutStartCodon() {
-        assertThrows(IllegalArgumentException.class, () -> translation.translate("GCUUAA"));
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> translation.translate("GCUUAA")
+        );
+        assertEquals("No AUG start codon found in mRNA sequence", exception.getMessage());
     }
 
     @Test
     void rejectsNonRnaBases() {
-        assertThrows(IllegalArgumentException.class, () -> translation.translate("AUGCAT"));
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> translation.translate("AUGCAT")
+        );
+        assertEquals("mRNA contains invalid characters; expected A, C, G, or U", exception.getMessage());
+    }
+
+    @Test
+    void rejectsNullSequence() {
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> translation.translate(null)
+        );
+        assertEquals("mRNA sequence must not be null", exception.getMessage());
+    }
+
+    @Test
+    void rejectsDigitsAndPunctuation() {
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> translation.translate("AUG123!")
+        );
+        assertTrue(exception.getMessage().contains("expected A, C, G, or U"));
     }
 }
