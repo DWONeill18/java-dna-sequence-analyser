@@ -222,6 +222,61 @@ class MenuIntegrationTest {
         assertTrue(output.contains("Closing down the lab"));
     }
 
+    /** Verifies an empty mRNA file aborts translation before asking for output. */
+    @Test
+    void analysisMenu_option4_emptyFile_doesNotPromptForOutputPath() throws IOException {
+        Path inputFile = tempDir.resolve("empty-mrna.txt");
+        Files.writeString(inputFile, "");
+
+        String input = "4\n" + inputFile + "\n9\n";
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        Menu menu = new Menu(new Scanner(new ByteArrayInputStream(input.getBytes())), new PrintStream(out));
+
+        menu.analysisMenu();
+
+        String output = out.toString();
+        assertTrue(output.contains("Error: file is empty"));
+        assertTrue(output.contains("No mRNA data to translate; aborting."));
+        assertFalse(output.contains("Enter file path to output file: "));
+        assertTrue(output.contains("Closing down the lab"));
+    }
+
+    /** Verifies invalid mRNA is reported and translation skips the output prompt. */
+    @Test
+    void analysisMenu_option4_invalidSequence_doesNotPromptForOutputPath() throws IOException {
+        Path inputFile = tempDir.resolve("invalid-mrna.txt");
+        Files.writeString(inputFile, "AUGCAT");
+
+        String input = "4\n" + inputFile + "\n9\n";
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        Menu menu = new Menu(new Scanner(new ByteArrayInputStream(input.getBytes())), new PrintStream(out));
+
+        menu.analysisMenu();
+
+        String output = out.toString();
+        assertTrue(output.contains("mRNA contains invalid characters; expected A, C, G, or U"));
+        assertFalse(output.contains("Enter file path to output file: "));
+        assertTrue(output.contains("Closing down the lab"));
+    }
+
+    /** Verifies an output write failure is reported after successful translation. */
+    @Test
+    void analysisMenu_option4_writeFailure_printsError() throws IOException {
+        Path inputFile = tempDir.resolve("valid-mrna.txt");
+        Files.writeString(inputFile, "AUGGCUUAA");
+
+        String input = "4\n" + inputFile + "\n" + tempDir + "\n9\n";
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        Menu menu = new Menu(new Scanner(new ByteArrayInputStream(input.getBytes())), new PrintStream(out));
+
+        menu.analysisMenu();
+
+        String output = out.toString();
+        assertTrue(output.contains("Amino acid sequence: Met Ala"));
+        assertTrue(output.contains("Error while writing file"));
+        assertTrue(output.contains("Closing down the lab"));
+    }
+
     /**
      * Verifies option 5 generates the requested DNA sequence and writes it to a file.
      *
