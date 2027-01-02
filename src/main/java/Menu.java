@@ -244,15 +244,19 @@ public class Menu {
                         break;
                     }
 
-                    String result;
+                    MRNATranslation.TranslationResult translation;
                     try {
-                        result = new MRNATranslation().translate(content.get());
+                        translation = new MRNATranslation().translateWithStatus(content.get());
                     } catch (IllegalArgumentException ex) {
                         out.println(ex.getMessage());
                         break;
                     }
 
+                    String result = translation.aminoAcids();
                     out.println("Amino acid sequence: " + result);
+                    if (!translation.stopCodonFound()) {
+                        out.println("Translation ended without a stop codon; any incomplete trailing codon was ignored.");
+                    }
                     out.print("Enter file path to output file: ");
                     String outputFileName = scanner.nextLine();
                     try {
