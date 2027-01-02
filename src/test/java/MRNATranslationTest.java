@@ -1,9 +1,7 @@
 import DNAAnalysis.MRNATranslation;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class MRNATranslationTest {
     private final MRNATranslation translation = new MRNATranslation();
@@ -18,6 +16,28 @@ class MRNATranslationTest {
         // Remove the visual separator before translating: after the first AUG,
         // codons are read continuously in that reading frame (AAA, AUG, CCC, UGA).
         assertEquals("Met Lys Met Pro", translation.translate("AUGAAA AUGCCCUGA"));
+    }
+
+    @Test
+    void ignoresAllBasesAfterStopIncludingIncompleteCodon() {
+        assertEquals("Met Ala", translation.translate("AUGGCUUAAAC"));
+    }
+
+    @Test
+    void discardsOneOrTwoTrailingBasesWhenNoStopCodonIsPresent() {
+        assertEquals("Met Ala", translation.translate("AUGGCUAC"));
+        assertEquals("Met Ala", translation.translate("AUGGCUA"));
+    }
+
+    @Test
+    void reportsWhetherTranslationEncounteredAStopCodon() {
+        MRNATranslation.TranslationResult stopped = translation.translateWithStatus("AUGGCUUAAAC");
+        MRNATranslation.TranslationResult incomplete = translation.translateWithStatus("AUGGCUAC");
+
+        assertEquals("Met Ala", stopped.aminoAcids());
+        assertTrue(stopped.stopCodonFound());
+        assertEquals("Met Ala", incomplete.aminoAcids());
+        assertFalse(incomplete.stopCodonFound());
     }
 
     @Test
