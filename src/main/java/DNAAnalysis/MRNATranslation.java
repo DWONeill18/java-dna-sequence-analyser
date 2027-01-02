@@ -4,6 +4,9 @@ import java.util.Map;
 
 /** Translates an mRNA sequence from its first start codon into amino acids. */
 public class MRNATranslation {
+    /** Translation output and whether an in-frame stop codon was encountered. */
+    public record TranslationResult(String aminoAcids, boolean stopCodonFound) {}
+
     private static final Map<String, String> CODON_TABLE = Map.ofEntries(
             Map.entry("UUU", "Phe"), Map.entry("UUC", "Phe"),
             Map.entry("UUA", "Leu"), Map.entry("UUG", "Leu"),
@@ -29,6 +32,18 @@ public class MRNATranslation {
      * Amino acids are returned as three-letter abbreviations separated by spaces.
      */
     public String translate(String sequence) {
+        return translateWithStatus(sequence).aminoAcids();
+    }
+
+    /**
+     * Translates complete codons from the first AUG and reports whether an
+     * in-frame stop codon ended translation. One or two trailing bases without
+     * a stop codon are ignored. Bases after a stop codon are never processed.
+     *
+     * @param sequence mRNA sequence to translate
+     * @return amino acid sequence and stop-codon status
+     */
+    public TranslationResult translateWithStatus(String sequence) {
         if (sequence == null) {
             throw new IllegalArgumentException("mRNA sequence must not be null");
         }
@@ -43,17 +58,21 @@ public class MRNATranslation {
         }
 
         StringBuilder protein = new StringBuilder();
-        for (int i = start; i + 3 <= normalized.length(); i += 3) {
+        boolean stopCodonFound = false;
+        int i = start;
+        while (i + 3 <= normalized.length()) {
             String codon = normalized.substring(i, i + 3);
             String aminoAcid = CODON_TABLE.get(codon);
             if ("Stop".equals(aminoAcid)) {
+                stopCodonFound = true;
                 break;
             }
             if (protein.length() > 0) {
                 protein.append(' ');
             }
             protein.append(aminoAcid);
+            i += 3;
         }
-        return protein.toString();
+        return new TranslationResult(protein.toString(), stopCodonFound);
     }
 }
