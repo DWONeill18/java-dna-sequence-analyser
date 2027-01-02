@@ -259,6 +259,24 @@ class MenuIntegrationTest {
         assertTrue(output.contains("Closing down the lab"));
     }
 
+    /** Verifies an mRNA file without a start codon is rejected before output. */
+    @Test
+    void analysisMenu_option4_missingStartCodon_doesNotPromptForOutputPath() throws IOException {
+        Path inputFile = tempDir.resolve("mrna-without-start.txt");
+        Files.writeString(inputFile, "GCUUAA");
+
+        String input = "4\n" + inputFile + "\n9\n";
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        Menu menu = new Menu(new Scanner(new ByteArrayInputStream(input.getBytes())), new PrintStream(out));
+
+        menu.analysisMenu();
+
+        String output = out.toString();
+        assertTrue(output.contains("No AUG start codon found in mRNA sequence"));
+        assertFalse(output.contains("Enter file path to output file: "));
+        assertTrue(output.contains("Closing down the lab"));
+    }
+
     /** Verifies an output write failure is reported after successful translation. */
     @Test
     void analysisMenu_option4_writeFailure_printsError() throws IOException {
@@ -274,6 +292,26 @@ class MenuIntegrationTest {
         String output = out.toString();
         assertTrue(output.contains("Amino acid sequence: Met Ala"));
         assertTrue(output.contains("Error while writing file"));
+        assertTrue(output.contains("Closing down the lab"));
+    }
+
+    /** Verifies translation without a stop codon reports discarded trailing bases. */
+    @Test
+    void analysisMenu_option4_withoutStopCodon_warnsAndWritesCompleteCodons() throws IOException {
+        Path inputFile = tempDir.resolve("mrna-without-stop.txt");
+        Path outputFile = tempDir.resolve("amino-acids-without-stop.txt");
+        Files.writeString(inputFile, "AUGGCUAC");
+
+        String input = "4\n" + inputFile + "\n" + outputFile + "\n9\n";
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        Menu menu = new Menu(new Scanner(new ByteArrayInputStream(input.getBytes())), new PrintStream(out));
+
+        menu.analysisMenu();
+
+        String output = out.toString();
+        assertTrue(output.contains("Amino acid sequence: Met Ala"));
+        assertTrue(output.contains("Translation ended without a stop codon; any incomplete trailing codon was ignored."));
+        assertEquals("Met Ala", Files.readString(outputFile));
         assertTrue(output.contains("Closing down the lab"));
     }
 
