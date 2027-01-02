@@ -195,13 +195,18 @@ class MenuIntegrationTest {
     }
 
     /**
-     * Verifies option 4 prints the translation label and then exits.
+     * Verifies option 4 translates an mRNA file, writes the amino acid sequence,
+     * and then exits.
      *
-     * @throws IOException when menu IO fails
+     * @throws IOException when file IO fails
      */
     @Test
     void analysisMenu_option4_printsDnaTranslation_andCloses() throws IOException {
-        String input = "4\n9\n";
+        Path inputFile = tempDir.resolve("input-mrna.txt");
+        Path outputFile = tempDir.resolve("output-amino-acids.txt");
+        Files.writeString(inputFile, "CCCAUGGCU GGUUAA AAG");
+
+        String input = "4\n" + inputFile + "\n" + outputFile + "\n9\n";
         ByteArrayInputStream in = new ByteArrayInputStream(input.getBytes());
         ByteArrayOutputStream out = new ByteArrayOutputStream();
 
@@ -210,7 +215,103 @@ class MenuIntegrationTest {
 
         String output = out.toString();
 
-        assertTrue(output.contains("DNA Translation"));
+        assertTrue(output.contains("mRNA Translation"));
+        assertTrue(output.contains("Amino acid sequence: Met Ala Gly"));
+        assertTrue(output.contains("Enter file path to output file: "));
+        assertEquals("Met Ala Gly", Files.readString(outputFile));
+        assertTrue(output.contains("Closing down the lab"));
+    }
+
+    /** Verifies an empty mRNA file aborts translation before asking for output. */
+    @Test
+    void analysisMenu_option4_emptyFile_doesNotPromptForOutputPath() throws IOException {
+        Path inputFile = tempDir.resolve("empty-mrna.txt");
+        Files.writeString(inputFile, "");
+
+        String input = "4\n" + inputFile + "\n9\n";
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        Menu menu = new Menu(new Scanner(new ByteArrayInputStream(input.getBytes())), new PrintStream(out));
+
+        menu.analysisMenu();
+
+        String output = out.toString();
+        assertTrue(output.contains("Error: file is empty"));
+        assertTrue(output.contains("No mRNA data to translate; aborting."));
+        assertFalse(output.contains("Enter file path to output file: "));
+        assertTrue(output.contains("Closing down the lab"));
+    }
+
+    /** Verifies invalid mRNA is reported and translation skips the output prompt. */
+    @Test
+    void analysisMenu_option4_invalidSequence_doesNotPromptForOutputPath() throws IOException {
+        Path inputFile = tempDir.resolve("invalid-mrna.txt");
+        Files.writeString(inputFile, "AUGCAT");
+
+        String input = "4\n" + inputFile + "\n9\n";
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        Menu menu = new Menu(new Scanner(new ByteArrayInputStream(input.getBytes())), new PrintStream(out));
+
+        menu.analysisMenu();
+
+        String output = out.toString();
+        assertTrue(output.contains("mRNA contains invalid characters; expected A, C, G, or U"));
+        assertFalse(output.contains("Enter file path to output file: "));
+        assertTrue(output.contains("Closing down the lab"));
+    }
+
+    /** Verifies an mRNA file without a start codon is rejected before output. */
+    @Test
+    void analysisMenu_option4_missingStartCodon_doesNotPromptForOutputPath() throws IOException {
+        Path inputFile = tempDir.resolve("mrna-without-start.txt");
+        Files.writeString(inputFile, "GCUUAA");
+
+        String input = "4\n" + inputFile + "\n9\n";
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        Menu menu = new Menu(new Scanner(new ByteArrayInputStream(input.getBytes())), new PrintStream(out));
+
+        menu.analysisMenu();
+
+        String output = out.toString();
+        assertTrue(output.contains("No AUG start codon found in mRNA sequence"));
+        assertFalse(output.contains("Enter file path to output file: "));
+        assertTrue(output.contains("Closing down the lab"));
+    }
+
+    /** Verifies an output write failure is reported after successful translation. */
+    @Test
+    void analysisMenu_option4_writeFailure_printsError() throws IOException {
+        Path inputFile = tempDir.resolve("valid-mrna.txt");
+        Files.writeString(inputFile, "AUGGCUUAA");
+
+        String input = "4\n" + inputFile + "\n" + tempDir + "\n9\n";
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        Menu menu = new Menu(new Scanner(new ByteArrayInputStream(input.getBytes())), new PrintStream(out));
+
+        menu.analysisMenu();
+
+        String output = out.toString();
+        assertTrue(output.contains("Amino acid sequence: Met Ala"));
+        assertTrue(output.contains("Error while writing file"));
+        assertTrue(output.contains("Closing down the lab"));
+    }
+
+    /** Verifies translation without a stop codon reports discarded trailing bases. */
+    @Test
+    void analysisMenu_option4_withoutStopCodon_warnsAndWritesCompleteCodons() throws IOException {
+        Path inputFile = tempDir.resolve("mrna-without-stop.txt");
+        Path outputFile = tempDir.resolve("amino-acids-without-stop.txt");
+        Files.writeString(inputFile, "AUGGCUAC");
+
+        String input = "4\n" + inputFile + "\n" + outputFile + "\n9\n";
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        Menu menu = new Menu(new Scanner(new ByteArrayInputStream(input.getBytes())), new PrintStream(out));
+
+        menu.analysisMenu();
+
+        String output = out.toString();
+        assertTrue(output.contains("Amino acid sequence: Met Ala"));
+        assertTrue(output.contains("Translation ended without a stop codon; any incomplete trailing codon was ignored."));
+        assertEquals("Met Ala", Files.readString(outputFile));
         assertTrue(output.contains("Closing down the lab"));
     }
 
